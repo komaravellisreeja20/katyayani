@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
@@ -86,6 +86,78 @@ export default function DashboardPage() {
 
   // Location recommendation permission
   const [locationAllowed, setLocationAllowed] = useState(false);
+
+  // Sync state with localStorage
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const storedLiked = localStorage.getItem("rv_likedList");
+        if (storedLiked) setLikedList(JSON.parse(storedLiked));
+
+        const storedSaved = localStorage.getItem("rv_savedList");
+        if (storedSaved) setSavedList(JSON.parse(storedSaved));
+
+        const storedCollections = localStorage.getItem("rv_customCollections");
+        if (storedCollections) setCustomCollections(JSON.parse(storedCollections));
+
+        const storedBrandColors = localStorage.getItem("rv_brandColors");
+        if (storedBrandColors) setBrandColors(JSON.parse(storedBrandColors));
+
+        const storedBrandFont = localStorage.getItem("rv_brandFont");
+        if (storedBrandFont) setBrandFont(storedBrandFont);
+
+        const storedTeamEmails = localStorage.getItem("rv_teamEmails");
+        if (storedTeamEmails) setTeamEmails(JSON.parse(storedTeamEmails));
+
+        const storedNotifications = localStorage.getItem("rv_notifications");
+        if (storedNotifications) setNotifications(JSON.parse(storedNotifications));
+
+        const storedCouponList = localStorage.getItem("rv_couponList");
+        if (storedCouponList) setCouponList(JSON.parse(storedCouponList));
+
+        const storedVerified = localStorage.getItem("rv_creatorVerified");
+        if (storedVerified) setCreatorVerified(JSON.parse(storedVerified));
+      } catch (e) {
+        console.error("Failed to load state from localStorage", e);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("rv_likedList", JSON.stringify(likedList));
+  }, [likedList]);
+
+  useEffect(() => {
+    localStorage.setItem("rv_savedList", JSON.stringify(savedList));
+  }, [savedList]);
+
+  useEffect(() => {
+    localStorage.setItem("rv_customCollections", JSON.stringify(customCollections));
+  }, [customCollections]);
+
+  useEffect(() => {
+    localStorage.setItem("rv_brandColors", JSON.stringify(brandColors));
+  }, [brandColors]);
+
+  useEffect(() => {
+    localStorage.setItem("rv_brandFont", brandFont);
+  }, [brandFont]);
+
+  useEffect(() => {
+    localStorage.setItem("rv_teamEmails", JSON.stringify(teamEmails));
+  }, [teamEmails]);
+
+  useEffect(() => {
+    localStorage.setItem("rv_notifications", JSON.stringify(notifications));
+  }, [notifications]);
+
+  useEffect(() => {
+    localStorage.setItem("rv_couponList", JSON.stringify(couponList));
+  }, [couponList]);
+
+  useEffect(() => {
+    localStorage.setItem("rv_creatorVerified", JSON.stringify(creatorVerified));
+  }, [creatorVerified]);
 
   // Filter templates based on all advanced specifications
   const displayedTemplates = TEMPLATES.filter(t => {

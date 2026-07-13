@@ -213,33 +213,360 @@ function EditorStudio() {
     }, 1800);
   };
 
-  // Simulated Export Actions
-  const triggerExport = () => {
+  // Real Canvas-based Client-side Export Actions
+  const triggerExport = async () => {
     setIsExporting(true);
-    setExportProgress(0);
-    const interval = setInterval(() => {
-      setExportProgress(prev => {
-        if (prev >= 100) {
-          clearInterval(interval);
+    setExportProgress(10);
+    
+    // Create an offscreen canvas
+    const canvas = document.createElement("canvas");
+    
+    // Set canvas dimensions based on resolution and aspect ratio
+    const isUHD = exportQuality === "4K";
+    const multiplier = isUHD ? 2 : 1;
+    
+    let baseW = 1080;
+    let baseH = 1920;
+    
+    if (aspectRatio === "1:1") {
+      baseW = 1080;
+      baseH = 1080;
+    } else if (aspectRatio === "4:5") {
+      baseW = 1080;
+      baseH = 1350;
+    } else if (aspectRatio === "16:9") {
+      baseW = 1920;
+      baseH = 1080;
+    }
+    
+    canvas.width = baseW * multiplier;
+    canvas.height = baseH * multiplier;
+    
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      setIsExporting(false);
+      alert("Failed to render. Canvas 2D Context not supported.");
+      return;
+    }
+    
+    setExportProgress(30);
+
+    const drawFallbackBg = () => {
+      ctx.save();
+      if (activeMedia.color && activeMedia.color.includes("gradient")) {
+        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        grad.addColorStop(0, "#120024");
+        grad.addColorStop(1, "#9d00c4");
+        ctx.fillStyle = grad;
+      } else {
+        ctx.fillStyle = activeMedia.color || "#0b0714";
+      }
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    };
+
+    const drawOverlaysAndText = (progress: number) => {
+      ctx.save();
+      
+      // VHS static lines
+      if (activeEffects.includes("eff-vhs")) {
+        ctx.fillStyle = "rgba(138, 43, 226, 0.04)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+        ctx.lineWidth = multiplier;
+        for (let i = 0; i < canvas.height; i += 6 * multiplier) {
+          ctx.beginPath();
+          ctx.moveTo(0, i);
+          ctx.lineTo(canvas.width, i);
+          ctx.stroke();
+        }
+      }
+      
+      // Film grain noise
+      if (activeEffects.includes("eff-grain")) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.03)";
+        for (let i = 0; i < 3000 * multiplier; i++) {
+          const rx = Math.random() * canvas.width;
+          const ry = Math.random() * canvas.height;
+          ctx.fillRect(rx, ry, 1.5 * multiplier, 1.5 * multiplier);
+        }
+      }
+      
+      // Light leaks gradient
+      if (activeEffects.includes("eff-leaks")) {
+        const grad = ctx.createRadialGradient(canvas.width, 0, 10, canvas.width, 0, canvas.width * 0.75);
+        grad.addColorStop(0, "rgba(236, 72, 153, 0.3)");
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      
+      // Frames Layout Borders
+      if (activeFrame === "polaroid") {
+        const border = canvas.width * 0.05;
+        const bottomBorder = canvas.width * 0.15;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, border);
+        ctx.fillRect(0, 0, border, canvas.height);
+        ctx.fillRect(canvas.width - border, 0, border, canvas.height);
+        ctx.fillRect(0, canvas.height - bottomBorder, canvas.width, bottomBorder);
+        
+        ctx.strokeStyle = "rgba(0,0,0,0.12)";
+        ctx.lineWidth = 2 * multiplier;
+        ctx.strokeRect(border, border, canvas.width - 2 * border, canvas.height - border - bottomBorder);
+      } else if (activeFrame === "film") {
+        const border = canvas.width * 0.04;
+        ctx.fillStyle = "#18181b";
+        ctx.fillRect(0, 0, canvas.width, border);
+        ctx.fillRect(0, canvas.height - border, canvas.width, border);
+        
+        ctx.fillStyle = "#3f3f46";
+        const tickWidth = border * 0.5;
+        const tickHeight = border * 0.3;
+        for (let x = 10; x < canvas.width; x += border * 1.5) {
+          ctx.fillRect(x, (border - tickHeight) / 2, tickWidth, tickHeight);
+          ctx.fillRect(x, canvas.height - border + (border - tickHeight) / 2, tickWidth, tickHeight);
+        }
+      } else if (activeFrame === "luxury") {
+        const border = canvas.width * 0.03;
+        ctx.strokeStyle = "rgba(217, 119, 6, 0.4)";
+        ctx.lineWidth = 2 * multiplier;
+        ctx.strokeRect(border, border, canvas.width - 2 * border, canvas.height - 2 * border);
+        
+        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.font = `italic bold ${canvas.width * 0.08}px Georgia, serif`;
+        ctx.textAlign = "center";
+        ctx.fillText("VOGUE", canvas.width / 2, canvas.height * 0.15);
+      }
+      
+      // Sticker overlays
+      stickerLayers.forEach(st => {
+        ctx.save();
+        const sx = (st.x / 100) * canvas.width;
+        const sy = (st.y / 100) * canvas.height;
+        ctx.translate(sx, sy);
+        ctx.font = `${36 * st.scale * multiplier * (canvas.height / 1000)}px Arial`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(st.emoji, 0, 0);
+        ctx.restore();
+      });
+      
+      // Text layers
+      textLayers.forEach(t => {
+        ctx.save();
+        const tx = (t.x / 100) * canvas.width;
+        const ty = (t.y / 100) * canvas.height;
+        ctx.translate(tx, ty);
+        
+        const scaleFactor = canvas.height / 600;
+        const finalSize = t.fontSize * scaleFactor;
+        
+        ctx.font = `bold ${finalSize}px "${t.font || "Outfit"}", sans-serif`;
+        ctx.fillStyle = t.color;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(t.text, 0, 0);
+        ctx.restore();
+      });
+      
+      // Watermark
+      ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.font = `${canvas.width * 0.025}px sans-serif`;
+      ctx.textAlign = "right";
+      ctx.fillText("Made on ReelVerse", canvas.width - 20, canvas.height - 20);
+      
+      ctx.restore();
+    };
+
+    const drawCanvasFrame = (progress: number): Promise<void> => {
+      return new Promise((resolveFrame) => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        if (activeMedia.url) {
+          if (activeMedia.type === "video" && videoRef.current) {
+            ctx.save();
+            ctx.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;
+            
+            const videoRatio = videoRef.current.videoWidth / videoRef.current.videoHeight || 16/9;
+            const canvasRatio = canvas.width / canvas.height;
+            let drawWidth = canvas.width;
+            let drawHeight = canvas.height;
+            let offsetX = 0;
+            let offsetY = 0;
+            
+            if (videoRatio > canvasRatio) {
+              drawWidth = canvas.height * videoRatio;
+              offsetX = (canvas.width - drawWidth) / 2;
+            } else {
+              drawHeight = canvas.width / videoRatio;
+              offsetY = (canvas.height - drawHeight) / 2;
+            }
+            
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate((rotationAngle * Math.PI) / 180);
+            const zoom = cropFactor / 100;
+            ctx.scale(zoom, zoom);
+            ctx.translate(-canvas.width / 2, -canvas.height / 2);
+            
+            ctx.drawImage(videoRef.current, offsetX, offsetY, drawWidth, drawHeight);
+            ctx.restore();
+            
+            drawOverlaysAndText(progress);
+            resolveFrame();
+          } else {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.src = activeMedia.url;
+            img.onload = () => {
+              ctx.save();
+              ctx.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;
+              
+              const imgRatio = img.width / img.height;
+              const canvasRatio = canvas.width / canvas.height;
+              let drawWidth = canvas.width;
+              let drawHeight = canvas.height;
+              let offsetX = 0;
+              let offsetY = 0;
+              
+              if (imgRatio > canvasRatio) {
+                drawWidth = canvas.height * imgRatio;
+                offsetX = (canvas.width - drawWidth) / 2;
+              } else {
+                drawHeight = canvas.width / imgRatio;
+                offsetY = (canvas.height - drawHeight) / 2;
+              }
+              
+              ctx.translate(canvas.width / 2, canvas.height / 2);
+              ctx.rotate((rotationAngle * Math.PI) / 180);
+              const zoom = cropFactor / 100;
+              ctx.scale(zoom, zoom);
+              ctx.translate(-canvas.width / 2, -canvas.height / 2);
+              
+              ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+              ctx.restore();
+              
+              drawOverlaysAndText(progress);
+              resolveFrame();
+            };
+            img.onerror = () => {
+              drawFallbackBg();
+              drawOverlaysAndText(progress);
+              resolveFrame();
+            };
+          }
+        } else {
+          drawFallbackBg();
+          drawOverlaysAndText(progress);
+          resolveFrame();
+        }
+      });
+    };
+
+    try {
+      if (exportFormat === "MP4") {
+        setExportProgress(40);
+        // Video recording block
+        const stream = canvas.captureStream(30);
+        
+        let mimeType = "video/webm;codecs=vp9";
+        if (!MediaRecorder.isTypeSupported(mimeType)) {
+          mimeType = "video/webm;codecs=vp8";
+          if (!MediaRecorder.isTypeSupported(mimeType)) {
+            mimeType = "video/webm";
+            if (!MediaRecorder.isTypeSupported(mimeType)) {
+              mimeType = "";
+            }
+          }
+        }
+        
+        const mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+        const chunks: Blob[] = [];
+        
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+        
+        mediaRecorder.onstop = () => {
+          setExportProgress(95);
+          const blob = new Blob(chunks, { type: mimeType || "video/webm" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `reelverse_render_${Date.now()}.webm`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          
+          setExportProgress(100);
           setTimeout(() => {
             setIsExporting(false);
-            // Trigger file download
-            const blob = new Blob([`ReelVerse Render Output:\nFormat: ${exportFormat}\nQuality: ${exportQuality}\nMusic Track ID: ${activeTrack}\nSpeed: ${speed}x`], { type: "text/plain" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `reelverse_export_${Date.now()}.${exportFormat.toLowerCase()}`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            alert(`Successfully exported ReelVerse project to ${exportFormat}!`);
-          }, 600);
-          return 100;
+            alert("Video successfully generated and downloaded client-side! (Exported as WebM format suitable for Instagram uploads)");
+          }, 500);
+        };
+        
+        mediaRecorder.start();
+        
+        // Record 3 seconds (90 frames at 30fps)
+        let framesCount = 90;
+        let currentFrame = 0;
+        
+        const renderLoop = async () => {
+          if (currentFrame >= framesCount) {
+            mediaRecorder.stop();
+            return;
+          }
+          
+          const progressVal = (currentFrame / framesCount) * 100;
+          setExportProgress(Math.floor(40 + (progressVal * 0.5)));
+          
+          await drawCanvasFrame(progressVal);
+          
+          currentFrame++;
+          setTimeout(renderLoop, 1000 / 30);
+        };
+        
+        renderLoop();
+        
+      } else {
+        // Image formats: PNG, JPG, or PDF
+        await drawCanvasFrame(100);
+        setExportProgress(80);
+        
+        let fileUrl = "";
+        let fileName = `reelverse_export_${Date.now()}`;
+        
+        if (exportFormat === "PNG") {
+          fileUrl = canvas.toDataURL("image/png");
+          fileName += ".png";
+        } else if (exportFormat === "JPG") {
+          fileUrl = canvas.toDataURL("image/jpeg", 0.9);
+          fileName += ".jpg";
+        } else if (exportFormat === "PDF") {
+          // Fallback simple PDF format simulation (download as high-res image representing a print layout)
+          fileUrl = canvas.toDataURL("image/png");
+          fileName += ".pdf.png";
         }
-        return prev + 5;
-      });
-    }, 150);
+        
+        const a = document.createElement("a");
+        a.href = fileUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        
+        setExportProgress(100);
+        setTimeout(() => {
+          setIsExporting(false);
+          alert(`Successfully generated and downloaded your ${exportFormat} file!`);
+        }, 500);
+      }
+    } catch (err) {
+      console.error(err);
+      setIsExporting(false);
+      alert("Error generating the file. Make sure you are using valid media assets.");
+    }
   };
 
   // Toggle active visual effects
