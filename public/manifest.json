@@ -1,0 +1,17 @@
+{
+  "name": "ReelVerse AI Creative Studio",
+  "short_name": "ReelVerse",
+  "description": "Premium, modern social content engine to design viral Instagram Reels, Stories, posts, and SCRL-style collages in seconds.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050209",
+  "theme_color": "#8a2be2",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}
