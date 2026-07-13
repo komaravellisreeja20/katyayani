@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { Globe, ArrowRight, Check } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Hls from "hls.js";
@@ -49,25 +50,31 @@ function Navbar() {
     >
       <div className="liquid-glass rounded-full px-6 py-3 flex items-center justify-between max-w-5xl mx-auto">
         <div className="flex items-center gap-8">
-          <div className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2 cursor-pointer">
             <Globe className="w-6 h-6 text-white" />
             <span className="text-white font-semibold text-lg">Asme</span>
-          </div>
+          </Link>
           
           <div className="hidden md:flex items-center gap-8 text-white/80 text-sm font-medium">
-            <a href="#features" className="hover:text-white transition-colors duration-300">Features</a>
-            <a href="#pricing" className="hover:text-white transition-colors duration-300">Pricing</a>
-            <a href="#about" className="hover:text-white transition-colors duration-300">About</a>
+            <Link href="/dashboard" className="hover:text-white transition-colors duration-300">
+              Templates
+            </Link>
+            <Link href="/editor" className="hover:text-white transition-colors duration-300">
+              Creator Studio
+            </Link>
+            <a href="#about" className="hover:text-white transition-colors duration-300">
+              About
+            </a>
           </div>
         </div>
 
         <div className="flex items-center gap-4">
-          <button className="text-white hover:text-white/80 transition-colors text-sm font-medium cursor-pointer">
+          <Link href="/dashboard" className="text-white hover:text-white/80 transition-colors text-sm font-medium cursor-pointer">
             Sign Up
-          </button>
-          <button className="liquid-glass rounded-full px-6 py-2 text-sm font-medium text-white hover:opacity-90 transition-opacity cursor-pointer">
+          </Link>
+          <Link href="/dashboard" className="liquid-glass rounded-full px-6 py-2 text-sm font-medium text-white hover:opacity-90 transition-opacity cursor-pointer">
             Login
-          </button>
+          </Link>
         </div>
       </div>
     </motion.nav>
@@ -155,17 +162,27 @@ function Hero() {
         >
           <AnimatePresence mode="wait">
             {ctaState === "button" ? (
-              <motion.button
-                key="button"
+              <motion.div 
+                key="button-container"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ duration: 0.2 }}
-                onClick={() => setCtaState("form")}
-                className="px-10 py-3 text-[14px] font-medium border border-white/10 rounded-full hover:border-white/30 hover:bg-white/[0.02] transition-all duration-300 text-white/90 backdrop-blur-sm cursor-pointer"
+                className="flex items-center gap-4 flex-wrap justify-center"
               >
-                Get early access
-              </motion.button>
+                <button
+                  onClick={() => setCtaState("form")}
+                  className="px-10 py-3 text-[14px] font-medium border border-white/10 rounded-full hover:border-white/30 hover:bg-white/[0.02] transition-all duration-300 text-white/90 backdrop-blur-sm cursor-pointer"
+                >
+                  Get early access
+                </button>
+                <Link href="/dashboard">
+                  <span className="liquid-glass rounded-full px-10 py-3 text-[14px] font-medium text-white hover:opacity-90 transition-all cursor-pointer flex items-center gap-1.5 border-none">
+                    Open Studio
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </Link>
+              </motion.div>
             ) : (
               <motion.form
                 key="form"

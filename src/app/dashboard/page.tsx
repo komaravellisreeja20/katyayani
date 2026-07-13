@@ -281,7 +281,7 @@ export default function DashboardPage() {
             <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-brand-purple to-brand-magenta flex items-center justify-center text-white">
               <Sparkles className="h-4.5 w-4.5" />
             </div>
-            <span className="text-base font-extrabold tracking-wider font-outfit">ReelVerse Studio</span>
+            <span className="text-base font-extrabold tracking-wider font-outfit">Asme Studio</span>
           </div>
         </div>
 
